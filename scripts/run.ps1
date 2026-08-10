@@ -4,15 +4,32 @@
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
-if (-not (Test-Path "data/audience/aggregated.parquet") -or -not (Test-Path "data/chroma")) {
-    Write-Host "data/ not prepared yet -- running scripts/prepare_data.py first..."
-    python scripts/prepare_data.py
+$venvPython = Join-Path $root ".venv\Scripts\python.exe"
+$venvActivate = Join-Path $root ".venv\Scripts\Activate.ps1"
+
+if (-not (Test-Path $venvPython)) {
+    Write-Host "ERROR: .venv not found at $venvPython"
+    Write-Host "Run: python -m venv .venv ; .venv\Scripts\python.exe -m pip install -r requirements.txt -e ."
+    try { Read-Host "Press Enter to close" } catch {}
+    exit 1
 }
 
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "uvicorn api.main:app --reload --port 8000"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "streamlit run ops/dashboard.py --server.port 8501"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "mlflow ui --backend-store-uri data/mlruns --port 5000"
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd frontend; npm install; npm run dev -- --port 5173"
+if (-not (Test-Path "data/audience/aggregated.parquet") -or -not (Test-Path "data/chroma")) {
+    Write-Host "data/ not prepared yet -- running scripts/prepare_data.py first..."
+    & $venvPython scripts/prepare_data.py
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "ERROR: prepare_data.py failed (exit $LASTEXITCODE) -- see output above."
+        try { Read-Host "Press Enter to close" } catch {}
+        exit 1
+    }
+}
+
+# Each spawned window activates the venv itself, so uvicorn/streamlit/mlflow
+# resolve to the venv's installed packages, not bare system commands.
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; . '$venvActivate'; uvicorn api.main:app --reload --port 8000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; . '$venvActivate'; streamlit run ops/dashboard.py --server.port 8501"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; . '$venvActivate'; mlflow ui --backend-store-uri data/mlruns --port 5000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root\frontend'; npm install; npm run dev -- --port 5173"
 
 Write-Host ""
 Write-Host "Campaign Copilot is starting:"
@@ -22,3 +39,4 @@ Write-Host "  Ops:        http://localhost:8501"
 Write-Host "  MLflow UI:  http://localhost:5000"
 Write-Host ""
 Write-Host "Each process opened in its own window. Close them to stop the stack."
+try { Read-Host "Press Enter to close this window" } catch {}

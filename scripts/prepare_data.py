@@ -5,6 +5,13 @@ Run once before first use — scripts/run.ps1 and run.sh call this
 automatically if data/ looks unprepared.
 """
 
+# chromadb must be imported before pyspark: on Windows, importing pyspark
+# first poisons onnxruntime's native DLL loading for the rest of the
+# process (same cross-import conflict fixed in tests/conftest.py and
+# api/main.py). This script runs standalone (not via pytest), so it needs
+# its own copy of the fix.
+import chromadb  # noqa: F401
+
 import os
 
 from pyspark.sql import SparkSession
