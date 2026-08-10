@@ -25,12 +25,16 @@ _CLAIM_KEYWORDS = [
 # Split on sentence-end whitespace, but not right before a citation bracket
 # (keeps "claim. [doc-id]" as one sentence so grounding_score can see the
 # citation attached to its claim). Also split after "] Capital" so a
-# citation doesn't glue two adjacent claim sentences together. Known
-# tradeoff: this can also split mid-sentence if a bracket happens to be
-# followed by a capitalized non-sentence-initial word (e.g. "See [ref] For
-# Example...") — acceptable given this is a deliberately simple heuristic,
-# not a semantic parser.
-_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?!\[)|(?<=\])\s+(?=[A-Z])")
+# citation doesn't glue two adjacent claim sentences together. Also split on
+# one-or-more newlines (markdown bullets/headers each become their own
+# segment), unless the newline is immediately followed by a citation bracket
+# (keeps a citation that starts its own line attached to the preceding
+# claim rather than orphaning it into its own segment). Known tradeoff:
+# this can also split mid-sentence if a bracket happens to be followed by a
+# capitalized non-sentence-initial word (e.g. "See [ref] For Example...") —
+# acceptable given this is a deliberately simple heuristic, not a semantic
+# parser.
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])[ \t]+(?!\[)|(?<=\])\s+(?=[A-Z])|\n+(?!\s*\[)")
 
 DISCLAIMER_BANNER = (
     "_Note: some statements below could not be automatically verified against " "source documents._"
@@ -41,7 +45,17 @@ def _sentences(text: str) -> list[str]:
     return [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
 
 
+# Minimum word count for a segment to be considered a claim at all. Guards
+# against bare markdown headers/labels like "**Compliance & guidance:**"
+# becoming their own segment (now that the splitter breaks on newlines) and
+# tripping the keyword check on a section title rather than an actual
+# sentence-shaped claim.
+_MIN_CLAIM_WORDS = 4
+
+
 def _is_claim(sentence: str) -> bool:
+    if len(sentence.split()) <= _MIN_CLAIM_WORDS:
+        return False
     lowered = sentence.lower()
     return any(keyword in lowered for keyword in _CLAIM_KEYWORDS)
 
