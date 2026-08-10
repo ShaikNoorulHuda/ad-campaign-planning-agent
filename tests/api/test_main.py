@@ -94,3 +94,22 @@ def test_crm_endpoint():
     response = client.get("/crm/Northwind Retail")
     assert response.status_code == 200
     assert response.json()["client_name"] == "Northwind Retail"
+
+
+def test_chat_rejects_invalid_session_id_before_streaming():
+    events = [AgentEvent("final", {"text": "ok", "grounding_score": 1.0})]
+    client, loop, _ = make_client(events)
+    response = client.post(
+        "/chat", json={"session_id": "../../etc/passwd", "message": "plan a campaign"}
+    )
+    assert response.status_code == 422
+    assert loop.calls == []
+
+
+def test_trace_rejects_invalid_session_id():
+    client, _, _ = make_client(events=[])
+    # No literal slash (that would fail path routing with a 404 rather than
+    # reaching the pydantic pattern validation) -- other disallowed
+    # characters are enough to exercise the 422 path-param validation.
+    response = client.get("/trace/not..valid$$id")
+    assert response.status_code == 422

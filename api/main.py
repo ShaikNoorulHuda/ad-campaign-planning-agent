@@ -15,18 +15,26 @@ import json
 import time
 import uuid
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Path
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from agent.loop import AgentLoop
 from guardrails.audit import AuditLogger
 from ops.cost import estimate_tokens
 from ops.mlflow_tracking import MlflowRunTracker
 
+# Session IDs are used to build a filesystem path in
+# guardrails.audit.AuditLogger._path. Constraining the shape here, at the API
+# boundary, means a malformed/path-traversal id (e.g. "../../etc") is
+# rejected with a 422 before any streaming has started, rather than
+# surfacing deep inside the SSE generator (after a 200 already streamed) or
+# as an unhandled 500 on GET /trace/{session_id}.
+_SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
+
 
 class ChatRequest(BaseModel):
-    session_id: str | None = None
+    session_id: str | None = Field(default=None, pattern=_SESSION_ID_PATTERN)
     message: str
 
 
@@ -75,7 +83,7 @@ def create_app(
         return StreamingResponse(event_stream(), media_type="text/event-stream")
 
     @app.get("/trace/{session_id}")
-    def trace(session_id: str):
+    def trace(session_id: str = Path(..., pattern=_SESSION_ID_PATTERN)):
         return audit_logger.read_session(session_id)
 
     @app.get("/crm/{client_name}")
