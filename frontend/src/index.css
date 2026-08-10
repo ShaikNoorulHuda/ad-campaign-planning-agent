@@ -1,0 +1,55 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #0f1115;
+  color: #e6e6e6;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  height: 100vh;
+}
+
+.chat-pane, .trace-pane {
+  padding: 1rem;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.trace-pane {
+  border-left: 1px solid #2a2d34;
+  background: #14161b;
+}
+
+.message {
+  margin-bottom: 0.75rem;
+  white-space: pre-wrap;
+}
+
+.composer {
+  display: flex;
+  gap: 0.5rem;
+  position: sticky;
+  bottom: 0;
+  background: #0f1115;
+  padding-top: 0.5rem;
+}
+
+.composer input {
+  flex: 1;
+  padding: 0.5rem;
+}
+
+.trace-event {
+  border: 1px solid #2a2d34;
+  border-radius: 6px;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.trace-event pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
