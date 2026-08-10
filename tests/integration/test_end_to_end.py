@@ -13,7 +13,7 @@ from connectors.inventory import SyntheticInventoryConnector
 from connectors.pricing import PricingConnector
 from data_pipeline.aggregate_audience import run_aggregation
 from guardrails.audit import AuditLogger
-from guardrails.grounding import find_uncited_claims
+from guardrails.grounding import DISCLAIMER_BANNER
 from guardrails.session_budget import SessionBudgetTracker
 from knowledge.ingest import ingest_all
 from knowledge.retriever import ComplianceRetriever
@@ -99,10 +99,8 @@ def test_canonical_brief_produces_cited_proposal_with_full_trace(tmp_path):
     assert any(e["event_type"] == "final_response" for e in logged)
 
     # Substantive citation check, replacing the vacuous "[" / "]" substring
-    # check and the blanket grounding_score == 1.0 assertion (grounding_score
-    # is not a fixed 1.0 for this brief post-Fix-1 -- see the dedicated test
-    # below): every doc_id search_compliance actually returned for this
-    # brief must be traceable, by exact [doc-id] citation, in the final text.
+    # check: every doc_id search_compliance actually returned for this brief
+    # must be traceable, by exact [doc-id] citation, in the final text.
     search_compliance_results = [
         e["payload"]["result"]
         for e in logged
@@ -114,30 +112,23 @@ def test_canonical_brief_produces_cited_proposal_with_full_trace(tmp_path):
     for doc_id in returned_doc_ids:
         assert f"[{doc_id}]" in final_data["text"]
 
+    # Restored positive assertion: this is the project's flagship "grounded,
+    # cited" demo scenario (the exact brief scripts/demo.ps1 runs). With
+    # agent/providers/mock.py's whitespace-normalize-before-truncate fix,
+    # the real canonical proposal is genuinely fully cited -- grounding_score
+    # is 1.0 and no repair-fallback disclaimer banner is prepended. Paired
+    # with the doc_id-presence checks above, this proves both "a bracket
+    # exists somewhere" (weak, the old check) and "the score is genuinely
+    # perfect because every claim really is cited" (substantive).
+    assert final_data["grounding_score"] == 1.0
+    assert DISCLAIMER_BANNER not in final_data["text"]
 
-def test_canonical_brief_grounding_score_reflects_a_real_uncited_claim(tmp_path):
-    # Fix 1 made guardrails.grounding split on newlines. The real
-    # MockProvider proposal for the canonical brief embeds a retrieved
-    # compliance doc's raw multi-line text into a single truncated bullet
-    # ("...screens located\non or inside school...[doc-id]"); the newline
-    # inside that bullet is now (correctly) treated as a sentence boundary,
-    # which orphans the claim half of that bullet from its citation. This is
-    # a genuine defect the fixed grounding checker surfaces in real output
-    # -- not an artificial scenario -- so grounding_score is legitimately
-    # below 1.0 for this brief, and the specific uncited fragment is
-    # reachable via find_uncited_claims.
-    client, audit_logger = _client(tmp_path)
-
-    response = client.post("/chat", json={"session_id": "e2e-2", "message": BRIEF})
-    final_frames = [
-        chunk for chunk in response.text.split("\n\n") if chunk.startswith("event: final")
-    ]
-    final_data = json.loads(final_frames[0].split("data: ", 1)[1])
-
-    assert final_data["grounding_score"] < 1.0
-    uncited = find_uncited_claims(final_data["text"])
-    assert uncited
-    assert any("prohibited" in claim.lower() for claim in uncited)
+    # Negative-path coverage (a real multi-bullet proposal with one
+    # deliberately uncited claim genuinely scores < 1.0) lives in
+    # tests/guardrails/test_grounding.py::
+    # test_multiline_multibullet_proposal_with_one_uncited_claim_is_flagged,
+    # which mirrors this exact MockProvider output shape -- no need to
+    # duplicate that coverage at the e2e level.
 
 
 def test_health_endpoint_reachable(tmp_path):

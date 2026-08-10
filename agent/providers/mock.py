@@ -165,5 +165,13 @@ class MockProvider(LLMProvider):
             # guardrails.grounding's sentence splitter — which intentionally
             # treats "] <Capital>" as a sentence boundary — doesn't strand a
             # citation on its own "sentence" away from the claim it supports.
-            lines.append(f"- {doc['title']}: {doc['text'][:140]}... [{doc['doc_id']}]")
+            # Whitespace is normalized before truncating: source markdown in
+            # knowledge/docs/ can wrap mid-sentence, embedding a literal
+            # newline in doc["text"]; a naive [:140] slice can land past
+            # that newline and leave it inside the bullet, which the
+            # grounding checker's (correct) newline-aware sentence splitter
+            # would then treat as a sentence boundary — stranding the claim
+            # from its own citation on the very next line.
+            snippet = " ".join(doc["text"].split())[:140]
+            lines.append(f"- {doc['title']}: {snippet}... [{doc['doc_id']}]")
         return "\n".join(lines)
