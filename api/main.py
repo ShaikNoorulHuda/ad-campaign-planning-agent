@@ -122,6 +122,7 @@ def _build_real_app() -> FastAPI:
         "mock": "mock",
         "anthropic": settings.anthropic_model,
         "azure_openai": settings.azure_openai_deployment or "unset",
+        "ollama": settings.ollama_model,
     }[settings.llm_provider]
     return create_app(
         agent_loop=loop,

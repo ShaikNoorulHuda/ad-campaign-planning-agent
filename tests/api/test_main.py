@@ -113,3 +113,52 @@ def test_trace_rejects_invalid_session_id():
     # characters are enough to exercise the 422 path-param validation.
     response = client.get("/trace/not..valid$$id")
     assert response.status_code == 422
+
+
+def test_build_real_app_resolves_model_name_for_every_provider(tmp_path, monkeypatch):
+    """Regression test: _build_real_app()'s model_name lookup must have an
+    entry for every value config.settings.Settings.llm_provider accepts, or
+    the app crashes at import time (uvicorn startup) with a KeyError before
+    a single request is ever served -- exactly what happened when "ollama"
+    was added to build_provider()/factory.py but the app-wiring dict here
+    wasn't updated to match. Exercises the real construction path (real
+    Chroma/MLflow/connectors, only the LLM network calls are avoided by
+    never actually calling .chat()), not the create_app() fakes-DI path
+    the rest of this file uses.
+    """
+    import chromadb  # noqa: F401  (import before pandas -- see tests/conftest.py)
+
+    from config.settings import get_settings
+
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("CHROMA_DIR", str(tmp_path / "data" / "chroma"))
+    monkeypatch.setenv("AUDIT_LOG_DIR", str(tmp_path / "data" / "audit"))
+    monkeypatch.setenv(
+        "AUDIENCE_PARQUET_PATH", str(tmp_path / "data" / "audience" / "aggregated.parquet")
+    )
+    mlflow_uri = "file:///" + str(tmp_path / "data" / "mlruns").replace("\\", "/")
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", mlflow_uri)
+
+    provider_configs = [
+        {"LLM_PROVIDER": "mock"},
+        {"LLM_PROVIDER": "anthropic", "ANTHROPIC_API_KEY": "test-key"},
+        {
+            "LLM_PROVIDER": "azure_openai",
+            "AZURE_OPENAI_API_KEY": "k",
+            "AZURE_OPENAI_ENDPOINT": "https://x.openai.azure.com",
+            "AZURE_OPENAI_DEPLOYMENT": "gpt-4o",
+        },
+        {"LLM_PROVIDER": "ollama"},
+    ]
+
+    for config in provider_configs:
+        for key, value in config.items():
+            monkeypatch.setenv(key, value)
+        get_settings.cache_clear()
+        try:
+            import api.main as api_main_module
+
+            app = api_main_module._build_real_app()
+        finally:
+            get_settings.cache_clear()
+        assert app is not None, f"failed for {config['LLM_PROVIDER']}"
