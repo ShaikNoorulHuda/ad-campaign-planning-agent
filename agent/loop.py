@@ -59,7 +59,9 @@ class AgentLoop:
             return
 
         if is_out_of_scope(user_message):
-            self._audit.log_event(session_id, "guardrail_refusal", {"message": user_message})
+            self._audit.log_event(
+                session_id, "guardrail_refusal", {"message": redact_pii(user_message)}
+            )
             yield AgentEvent("refused", {"message": REFUSAL_MESSAGE})
             return
 
@@ -70,13 +72,6 @@ class AgentLoop:
             response = self._provider.chat(messages=messages, tools=TOOL_SCHEMAS, system=SYSTEM_PROMPT)
 
             if response.stop_reason == "tool_use" and response.tool_calls:
-                if tool_call_count >= self._max_tool_calls:
-                    self._audit.log_event(
-                        session_id, "final_response", {"text": _GIVE_UP_MESSAGE, "gave_up": True}
-                    )
-                    yield AgentEvent("final", {"text": _GIVE_UP_MESSAGE, "grounding_score": 1.0})
-                    return
-
                 messages.append(
                     {
                         "role": "assistant",
@@ -89,6 +84,14 @@ class AgentLoop:
                 )
 
                 for tool_call in response.tool_calls:
+                    # Checked per individual tool call, not per provider round: a
+                    # provider may return several ToolCalls in one response
+                    # (real Anthropic/OpenAI-style parallel tool use), and the
+                    # cap must hold even mid-batch.
+                    if tool_call_count >= self._max_tool_calls:
+                        yield from self._give_up(session_id)
+                        return
+
                     try:
                         self._budget.check_and_increment_tool_call(session_id)
                     except SessionBudgetExceeded:
@@ -109,6 +112,8 @@ class AgentLoop:
                     )
 
                     try:
+                        if tool_call.name not in self._dispatch:
+                            raise ConnectorError(f"unknown tool: {tool_call.name!r}")
                         raw_result = self._dispatch[tool_call.name](tool_call.arguments)
                         result_payload = self._to_jsonable(raw_result)
                     except ConnectorError as exc:
@@ -149,6 +154,14 @@ class AgentLoop:
             )
             yield AgentEvent("final", {"text": final_text, "grounding_score": score})
             return
+
+    def _give_up(self, session_id: str) -> Iterator[AgentEvent]:
+        self._audit.log_event(
+            session_id,
+            "final_response",
+            {"text": _GIVE_UP_MESSAGE, "gave_up": True, "grounding_score": 1.0},
+        )
+        yield AgentEvent("final", {"text": _GIVE_UP_MESSAGE, "grounding_score": 1.0})
 
     @staticmethod
     def _to_jsonable(result):
