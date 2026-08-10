@@ -16,6 +16,16 @@ _CLAIM_KEYWORDS = [
     "mandatory", "rule",
 ]
 
+# Split on sentence-end whitespace, but not right before a citation bracket
+# (keeps "claim. [doc-id]" as one sentence so grounding_score can see the
+# citation attached to its claim). Also split after "] Capital" so a
+# citation doesn't glue two adjacent claim sentences together. Known
+# tradeoff: this can also split mid-sentence if a bracket happens to be
+# followed by a capitalized non-sentence-initial word (e.g. "See [ref] For
+# Example...") — acceptable given this is a deliberately simple heuristic,
+# not a semantic parser.
+_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?!\[)|(?<=\])\s+(?=[A-Z])")
+
 DISCLAIMER_BANNER = (
     "_Note: some statements below could not be automatically verified against "
     "source documents._"
@@ -23,7 +33,7 @@ DISCLAIMER_BANNER = (
 
 
 def _sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+(?!\[)|(?<=\])\s+(?=[A-Z])", text) if s.strip()]
+    return [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
 
 
 def _is_claim(sentence: str) -> bool:
