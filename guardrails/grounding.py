@@ -45,16 +45,18 @@ def _sentences(text: str) -> list[str]:
     return [s.strip() for s in _SENTENCE_SPLIT_RE.split(text) if s.strip()]
 
 
-# Minimum word count for a segment to be considered a claim at all. Guards
-# against bare markdown headers/labels like "**Compliance & guidance:**"
-# becoming their own segment (now that the splitter breaks on newlines) and
-# tripping the keyword check on a section title rather than an actual
-# sentence-shaped claim.
-_MIN_CLAIM_WORDS = 4
+# A segment with this many words or fewer is treated as a header/label, not
+# a sentence-shaped claim, regardless of keyword match — guards against bare
+# markdown headers/labels like "**Compliance & guidance:**" becoming their
+# own segment (now that the splitter breaks on newlines) and tripping the
+# keyword check on a section title rather than an actual claim. Named for
+# what it excludes (<=), not a minimum a claim must reach (>=) — a segment
+# needs strictly more than this many words to be eligible.
+_HEADER_MAX_WORDS = 4
 
 
 def _is_claim(sentence: str) -> bool:
-    if len(sentence.split()) <= _MIN_CLAIM_WORDS:
+    if len(sentence.split()) <= _HEADER_MAX_WORDS:
         return False
     lowered = sentence.lower()
     return any(keyword in lowered for keyword in _CLAIM_KEYWORDS)

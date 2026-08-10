@@ -20,7 +20,9 @@ _PHONE_RE = re.compile(r"\b0\d{3,4}[\s-]?\d{5,6}\b")
 # whitespace. The looser predecessor matched across whitespace-separated
 # distinct numbers (e.g. a list of cost figures), not just one contiguous
 # card-like digit run. Pattern ends on a digit, not optional separator, to
-# avoid consuming trailing whitespace.
+# avoid consuming trailing whitespace. Tradeoff accepted alongside the
+# module's general leaky-regex disclaimer above: this no longer catches
+# non-uniform groupings such as Amex (4-6-5) or Diners Club (4-6-4).
 _CARD_RE = re.compile(r"\b\d{4}(?:[ -]?\d{4}){2}[ -]?\d{1,4}\b")
 
 
