@@ -5,7 +5,11 @@
 
 import json
 import os
+import re
 from datetime import datetime, timezone
+
+# Session IDs must be alphanumeric, underscore, or hyphen to prevent path traversal.
+_SAFE_SESSION_ID = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 class AuditLogger:
@@ -14,6 +18,8 @@ class AuditLogger:
         os.makedirs(self._dir, exist_ok=True)
 
     def _path(self, session_id: str) -> str:
+        if not _SAFE_SESSION_ID.match(session_id):
+            raise ValueError(f"invalid session_id: {session_id!r}")
         return os.path.join(self._dir, f"{session_id}.jsonl")
 
     def log_event(self, session_id: str, event_type: str, payload: dict) -> None:
@@ -24,7 +30,7 @@ class AuditLogger:
             "payload": payload,
         }
         with open(self._path(session_id), "a", encoding="utf-8") as f:
-            f.write(json.dumps(record) + "\n")
+            f.write(json.dumps(record, default=str) + "\n")
 
     def read_session(self, session_id: str) -> list[dict]:
         path = self._path(session_id)
