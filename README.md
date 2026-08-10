@@ -87,6 +87,17 @@ Set `LLM_PROVIDER=anthropic` (with `ANTHROPIC_API_KEY`) or
 changes — `agent/loop.py` and every tool/guardrail are provider-agnostic
 (see `docs/adr/001-llm-provider-abstraction.md`).
 
+**Or run fully local, no API key at all, via [Ollama](https://ollama.com):**
+set `LLM_PROVIDER=ollama` (`OLLAMA_BASE_URL` defaults to
+`http://localhost:11434/v1`, `OLLAMA_MODEL` defaults to `qwen2.5:7b`).
+Requires Ollama running locally (`ollama serve`, or the desktop app) with a
+tool-calling-capable model pulled (`ollama pull qwen2.5:7b`) — small models
+with weak function-calling support (e.g. `llama3.2:1b`) may not reliably
+emit tool calls, in which case the agent will hit its `max_tool_calls`
+guard and give an honest partial answer rather than a proposal. Unlike the
+mock provider, a real local model genuinely parses free-text briefs — it
+isn't limited to the mock's regex-matched phrasing.
+
 ## Project layout
 
 See `docs/superpowers/plans/2026-08-09-campaign-copilot.md` for the full

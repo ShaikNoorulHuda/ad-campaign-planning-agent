@@ -4,6 +4,7 @@ from agent.providers.anthropic import AnthropicProvider
 from agent.providers.azure_openai import AzureOpenAIProvider
 from agent.providers.factory import build_provider
 from agent.providers.mock import MockProvider
+from agent.providers.ollama import OllamaProvider
 from config.settings import Settings
 
 
@@ -28,6 +29,22 @@ def test_builds_azure_openai_when_configured():
         azure_openai_api_version="2024-06-01",
     )
     assert isinstance(build_provider(settings), AzureOpenAIProvider)
+
+
+def test_builds_ollama_when_configured():
+    settings = Settings(
+        llm_provider="ollama",
+        ollama_base_url="http://localhost:11434/v1",
+        ollama_model="qwen2.5:7b",
+    )
+    assert isinstance(build_provider(settings), OllamaProvider)
+
+
+def test_ollama_uses_defaults_with_no_extra_config():
+    # Unlike anthropic/azure_openai, ollama needs no key -- defaults alone
+    # (local Ollama on its standard port) are enough to construct.
+    settings = Settings(llm_provider="ollama")
+    assert isinstance(build_provider(settings), OllamaProvider)
 
 
 def test_raises_on_unknown_provider():
