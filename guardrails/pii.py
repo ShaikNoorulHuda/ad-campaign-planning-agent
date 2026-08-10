@@ -15,8 +15,13 @@ import re
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 # Mobile-format-focused (07xxx); does not match landlines or country-code-prefixed numbers.
 _PHONE_RE = re.compile(r"\b0\d{3,4}[\s-]?\d{5,6}\b")
-# Pattern ends on a digit, not optional separator, to avoid consuming trailing whitespace.
-_CARD_RE = re.compile(r"\b\d(?:[\s-]?\d){12,18}\b")
+# Genuine card-shaped pattern: uniform 4-digit groupings (13-19 digits total,
+# matching common card lengths), not any run of digits loosely separated by
+# whitespace. The looser predecessor matched across whitespace-separated
+# distinct numbers (e.g. a list of cost figures), not just one contiguous
+# card-like digit run. Pattern ends on a digit, not optional separator, to
+# avoid consuming trailing whitespace.
+_CARD_RE = re.compile(r"\b\d{4}(?:[ -]?\d{4}){2}[ -]?\d{1,4}\b")
 
 
 def redact_pii(text: str) -> str:

@@ -37,3 +37,8 @@ def test_email_redaction_does_not_swallow_trailing_period():
     text = "email me at jane@example.com."
     result = redact_pii(text)
     assert result == "email me at [REDACTED_EMAIL]."
+
+
+def test_sequence_of_unrelated_numbers_is_not_redacted_as_card():
+    text = "Total 42000 28000 65000 12000 impressions"
+    assert redact_pii(text) == text
