@@ -41,8 +41,15 @@ class AgentEvent:
 
 class AgentLoop:
     def __init__(
-        self, provider: LLMProvider, inventory, audience, pricing, retriever,
-        audit_logger: AuditLogger, budget_tracker: SessionBudgetTracker, max_tool_calls: int,
+        self,
+        provider: LLMProvider,
+        inventory,
+        audience,
+        pricing,
+        retriever,
+        audit_logger: AuditLogger,
+        budget_tracker: SessionBudgetTracker,
+        max_tool_calls: int,
     ):
         self._provider = provider
         self._dispatch = build_dispatch_table(inventory, audience, pricing, retriever)
@@ -69,7 +76,9 @@ class AgentLoop:
         tool_call_count = 0
 
         while True:
-            response = self._provider.chat(messages=messages, tools=TOOL_SCHEMAS, system=SYSTEM_PROMPT)
+            response = self._provider.chat(
+                messages=messages, tools=TOOL_SCHEMAS, system=SYSTEM_PROMPT
+            )
 
             if response.stop_reason == "tool_use" and response.tool_calls:
                 messages.append(
@@ -105,10 +114,17 @@ class AgentLoop:
 
                     tool_call_count += 1
                     self._audit.log_event(
-                        session_id, "tool_call", {"name": tool_call.name, "arguments": tool_call.arguments}
+                        session_id,
+                        "tool_call",
+                        {"name": tool_call.name, "arguments": tool_call.arguments},
                     )
                     yield AgentEvent(
-                        "tool_call", {"id": tool_call.id, "name": tool_call.name, "arguments": tool_call.arguments}
+                        "tool_call",
+                        {
+                            "id": tool_call.id,
+                            "name": tool_call.name,
+                            "arguments": tool_call.arguments,
+                        },
                     )
 
                     try:
@@ -120,10 +136,13 @@ class AgentLoop:
                         result_payload = {"error": str(exc)}
 
                     self._audit.log_event(
-                        session_id, "tool_result", {"name": tool_call.name, "result": result_payload}
+                        session_id,
+                        "tool_result",
+                        {"name": tool_call.name, "result": result_payload},
                     )
                     yield AgentEvent(
-                        "tool_result", {"id": tool_call.id, "name": tool_call.name, "result": result_payload}
+                        "tool_result",
+                        {"id": tool_call.id, "name": tool_call.name, "result": result_payload},
                     )
 
                     messages.append(
@@ -142,7 +161,9 @@ class AgentLoop:
                 self._audit.log_event(session_id, "grounding_repair", {"uncited_claims": uncited})
                 messages.append({"role": "assistant", "content": final_text})
                 messages.append({"role": "user", "content": build_repair_prompt(uncited)})
-                repaired = self._provider.chat(messages=messages, tools=TOOL_SCHEMAS, system=SYSTEM_PROMPT)
+                repaired = self._provider.chat(
+                    messages=messages, tools=TOOL_SCHEMAS, system=SYSTEM_PROMPT
+                )
                 final_text = repaired.text or final_text
                 if find_uncited_claims(final_text):
                     final_text = f"{DISCLAIMER_BANNER}\n\n{final_text}"

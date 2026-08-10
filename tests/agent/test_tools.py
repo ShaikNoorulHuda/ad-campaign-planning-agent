@@ -5,7 +5,12 @@ from agent.tools import TOOL_SCHEMAS, build_dispatch_table
 
 def test_tool_schemas_cover_all_four_tools():
     names = {t["name"] for t in TOOL_SCHEMAS}
-    assert names == {"check_inventory", "get_audience_data", "calculate_pricing", "search_compliance"}
+    assert names == {
+        "check_inventory",
+        "get_audience_data",
+        "calculate_pricing",
+        "search_compliance",
+    }
     for tool in TOOL_SCHEMAS:
         assert "description" in tool
         assert "input_schema" in tool

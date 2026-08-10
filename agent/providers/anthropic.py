@@ -21,7 +21,11 @@ class AnthropicProvider(LLMProvider):
             system=system or "",
             messages=self._to_anthropic_messages(messages),
             tools=[
-                {"name": t["name"], "description": t["description"], "input_schema": t["input_schema"]}
+                {
+                    "name": t["name"],
+                    "description": t["description"],
+                    "input_schema": t["input_schema"],
+                }
                 for t in tools
             ],
         )
@@ -46,7 +50,12 @@ class AnthropicProvider(LLMProvider):
                         {
                             "role": "assistant",
                             "content": [
-                                {"type": "tool_use", "id": tc["id"], "name": tc["name"], "input": tc["arguments"]}
+                                {
+                                    "type": "tool_use",
+                                    "id": tc["id"],
+                                    "name": tc["name"],
+                                    "input": tc["arguments"],
+                                }
                                 for tc in m["tool_calls"]
                             ],
                         }
@@ -58,7 +67,11 @@ class AnthropicProvider(LLMProvider):
                     {
                         "role": "user",
                         "content": [
-                            {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": m["tool_call_id"],
+                                "content": m["content"],
+                            }
                         ],
                     }
                 )

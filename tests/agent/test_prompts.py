@@ -8,7 +8,12 @@ def test_prompt_version_is_semver_string():
 
 
 def test_system_prompt_documents_all_tools_and_rules():
-    for tool_name in ["check_inventory", "get_audience_data", "calculate_pricing", "search_compliance"]:
+    for tool_name in [
+        "check_inventory",
+        "get_audience_data",
+        "calculate_pricing",
+        "search_compliance",
+    ]:
         assert tool_name in SYSTEM_PROMPT
     assert "budget" in SYSTEM_PROMPT.lower()
     assert "citation" in SYSTEM_PROMPT.lower() or "cite" in SYSTEM_PROMPT.lower()

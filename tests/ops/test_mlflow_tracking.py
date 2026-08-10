@@ -8,8 +8,13 @@ def test_log_run_creates_queryable_run(tmp_path):
     tracking_uri = "file:///" + str(tmp_path / "mlruns").replace("\\", "/")
     tracker = MlflowRunTracker(tracking_uri=tracking_uri)
     tracker.log_run(
-        session_id="session-1", llm_provider="mock", model_name="mock",
-        tool_call_count=4, latency_seconds=1.23, estimated_tokens=500, grounding_score=0.9,
+        session_id="session-1",
+        llm_provider="mock",
+        model_name="mock",
+        tool_call_count=4,
+        latency_seconds=1.23,
+        estimated_tokens=500,
+        grounding_score=0.9,
     )
 
     mlflow.set_tracking_uri(tracking_uri)

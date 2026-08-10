@@ -18,8 +18,14 @@ class MlflowRunTracker:
         mlflow.set_experiment(EXPERIMENT_NAME)
 
     def log_run(
-        self, session_id: str, llm_provider: str, model_name: str, tool_call_count: int,
-        latency_seconds: float, estimated_tokens: int, grounding_score: float,
+        self,
+        session_id: str,
+        llm_provider: str,
+        model_name: str,
+        tool_call_count: int,
+        latency_seconds: float,
+        estimated_tokens: int,
+        grounding_score: float,
     ) -> None:
         with mlflow.start_run(run_name=session_id):
             mlflow.set_tag("session_id", session_id)

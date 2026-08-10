@@ -54,7 +54,9 @@ def _client(tmp_path):
         pricing=PricingConnector(),
         retriever=ComplianceRetriever(chroma_dir),
         audit_logger=audit_logger,
-        budget_tracker=SessionBudgetTracker(max_requests_per_session=20, max_tool_calls_per_session=60),
+        budget_tracker=SessionBudgetTracker(
+            max_requests_per_session=20, max_tool_calls_per_session=60
+        ),
         max_tool_calls=12,
     )
     # MLflow's tracking-store URI parser misreads a bare absolute Windows path
@@ -91,7 +93,10 @@ def test_canonical_brief_produces_cited_proposal_with_full_trace(tmp_path):
     logged = audit_logger.read_session("e2e-1")
     tool_calls_logged = {e["payload"]["name"] for e in logged if e["event_type"] == "tool_call"}
     assert tool_calls_logged == {
-        "check_inventory", "get_audience_data", "calculate_pricing", "search_compliance",
+        "check_inventory",
+        "get_audience_data",
+        "calculate_pricing",
+        "search_compliance",
     }
     assert any(e["event_type"] == "final_response" for e in logged)
 

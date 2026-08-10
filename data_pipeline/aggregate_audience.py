@@ -19,7 +19,9 @@ def run_aggregation(spark: SparkSession, raw_events_path: str, output_path: str)
 
 
 if __name__ == "__main__":
-    session = SparkSession.builder.master("local[*]").appName("campaign-copilot-aggregate").getOrCreate()
+    session = (
+        SparkSession.builder.master("local[*]").appName("campaign-copilot-aggregate").getOrCreate()
+    )
     run_aggregation(session, "data/raw_events/events.parquet", "data/audience/aggregated.parquet")
     session.stop()
     print("wrote data/audience/aggregated.parquet")

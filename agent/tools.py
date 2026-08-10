@@ -62,7 +62,9 @@ TOOL_SCHEMAS: list[dict] = [
 ]
 
 
-def build_dispatch_table(inventory, audience, pricing, retriever) -> dict[str, Callable[[dict], object]]:
+def build_dispatch_table(
+    inventory, audience, pricing, retriever
+) -> dict[str, Callable[[dict], object]]:
     return {
         "check_inventory": lambda args: inventory.check_availability(**args),
         "get_audience_data": lambda args: audience.get_dwell_and_impressions(**args),

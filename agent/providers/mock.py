@@ -22,27 +22,33 @@ class MockProvider(LLMProvider):
         call_id = f"call_{sum(len(v) for v in calls.values()) + 1}"
 
         if "check_inventory" not in calls:
-            return self._request(call_id, "check_inventory", {"zone": brief["zone"], "weeks": brief["weeks"]})
+            return self._request(
+                call_id, "check_inventory", {"zone": brief["zone"], "weeks": brief["weeks"]}
+            )
 
         if "get_audience_data" not in calls:
             return self._request(
-                call_id, "get_audience_data",
+                call_id,
+                "get_audience_data",
                 {"zone": brief["zone"], "audience_segment": brief["audience_segment"]},
             )
 
         pricing_calls = calls.get("calculate_pricing", [])
         if not pricing_calls:
             slots = self._pick_slots(calls["check_inventory"][-1])
-            return self._request(call_id, "calculate_pricing", {"slots": slots, "weeks": brief["weeks"]})
+            return self._request(
+                call_id, "calculate_pricing", {"slots": slots, "weeks": brief["weeks"]}
+            )
 
         last_pricing = pricing_calls[-1]
         over_budget = last_pricing.get("total_gbp", 0) > brief["budget_gbp"]
         if over_budget and len(pricing_calls) < 2:
             slots = self._drop_most_expensive_channel(
-                self._pick_slots(calls["check_inventory"][-1]),
-                last_pricing.get("breakdown", [])
+                self._pick_slots(calls["check_inventory"][-1]), last_pricing.get("breakdown", [])
             )
-            return self._request(call_id, "calculate_pricing", {"slots": slots, "weeks": brief["weeks"]})
+            return self._request(
+                call_id, "calculate_pricing", {"slots": slots, "weeks": brief["weeks"]}
+            )
 
         if "search_compliance" not in calls:
             query = (
@@ -51,11 +57,14 @@ class MockProvider(LLMProvider):
             )
             return self._request(call_id, "search_compliance", {"query": query, "k": 3})
 
-        return ProviderResponse(text=self._draft_proposal(brief, calls), tool_calls=[], stop_reason="end_turn")
+        return ProviderResponse(
+            text=self._draft_proposal(brief, calls), tool_calls=[], stop_reason="end_turn"
+        )
 
     def _request(self, call_id: str, name: str, arguments: dict) -> ProviderResponse:
         return ProviderResponse(
-            text=None, tool_calls=[ToolCall(id=call_id, name=name, arguments=arguments)],
+            text=None,
+            tool_calls=[ToolCall(id=call_id, name=name, arguments=arguments)],
             stop_reason="tool_use",
         )
 
@@ -97,10 +106,14 @@ class MockProvider(LLMProvider):
                 by_channel[slot["channel"]] = slot
         return list(by_channel.values())
 
-    def _drop_most_expensive_channel(self, slots: list[dict], pricing_breakdown: list[dict]) -> list[dict]:
+    def _drop_most_expensive_channel(
+        self, slots: list[dict], pricing_breakdown: list[dict]
+    ) -> list[dict]:
         cost_by_channel = {}
         for entry in pricing_breakdown:
-            cost_by_channel[entry["channel"]] = cost_by_channel.get(entry["channel"], 0) + entry["cost_gbp"]
+            cost_by_channel[entry["channel"]] = (
+                cost_by_channel.get(entry["channel"], 0) + entry["cost_gbp"]
+            )
         if not cost_by_channel:
             return slots[:-1] if len(slots) > 1 else slots
         most_expensive_channel = max(cost_by_channel, key=cost_by_channel.get)

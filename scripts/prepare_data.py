@@ -27,7 +27,9 @@ def main() -> None:
     print(f"  wrote {len(events)} rows to {raw_path}")
 
     print("Running PySpark aggregation job...")
-    spark = SparkSession.builder.master("local[*]").appName("campaign-copilot-prepare").getOrCreate()
+    spark = (
+        SparkSession.builder.master("local[*]").appName("campaign-copilot-prepare").getOrCreate()
+    )
     run_aggregation(spark, raw_path, settings.audience_parquet_path)
     spark.stop()
     print(f"  wrote {settings.audience_parquet_path}")

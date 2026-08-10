@@ -13,14 +13,20 @@ def test_translates_text_only_response(monkeypatch):
         choices=[SimpleNamespace(message=fake_message)]
     )
     monkeypatch.setattr(
-        azure_provider, "AzureOpenAI",
+        azure_provider,
+        "AzureOpenAI",
         lambda api_key, azure_endpoint, api_version: fake_client,
     )
 
     provider = AzureOpenAIProvider(
-        api_key="k", endpoint="https://example.openai.azure.com", deployment="gpt-4o", api_version="2024-06-01"
+        api_key="k",
+        endpoint="https://example.openai.azure.com",
+        deployment="gpt-4o",
+        api_version="2024-06-01",
     )
-    response = provider.chat(messages=[{"role": "user", "content": "hi"}], tools=[], system="be helpful")
+    response = provider.chat(
+        messages=[{"role": "user", "content": "hi"}], tools=[], system="be helpful"
+    )
 
     assert response.text == "Here is your proposal."
     assert response.tool_calls == []
@@ -33,19 +39,25 @@ def test_translates_tool_call_response(monkeypatch):
     fake_client = MagicMock()
     fake_tool_call = SimpleNamespace(
         id="call_1",
-        function=SimpleNamespace(name="check_inventory", arguments=json.dumps({"zone": "Zone X", "weeks": 4})),
+        function=SimpleNamespace(
+            name="check_inventory", arguments=json.dumps({"zone": "Zone X", "weeks": 4})
+        ),
     )
     fake_message = SimpleNamespace(content=None, tool_calls=[fake_tool_call])
     fake_client.chat.completions.create.return_value = SimpleNamespace(
         choices=[SimpleNamespace(message=fake_message)]
     )
     monkeypatch.setattr(
-        azure_provider, "AzureOpenAI",
+        azure_provider,
+        "AzureOpenAI",
         lambda api_key, azure_endpoint, api_version: fake_client,
     )
 
     provider = AzureOpenAIProvider(
-        api_key="k", endpoint="https://example.openai.azure.com", deployment="gpt-4o", api_version="2024-06-01"
+        api_key="k",
+        endpoint="https://example.openai.azure.com",
+        deployment="gpt-4o",
+        api_version="2024-06-01",
     )
     response = provider.chat(messages=[{"role": "user", "content": "hi"}], tools=[])
 
@@ -61,19 +73,36 @@ def test_translates_multiturn_conversation_with_tool_result(monkeypatch):
         choices=[SimpleNamespace(message=fake_message)]
     )
     monkeypatch.setattr(
-        azure_provider, "AzureOpenAI",
+        azure_provider,
+        "AzureOpenAI",
         lambda api_key, azure_endpoint, api_version: fake_client,
     )
 
     provider = AzureOpenAIProvider(
-        api_key="k", endpoint="https://example.openai.azure.com", deployment="gpt-4o", api_version="2024-06-01"
+        api_key="k",
+        endpoint="https://example.openai.azure.com",
+        deployment="gpt-4o",
+        api_version="2024-06-01",
     )
     messages = [
         {"role": "user", "content": "plan a campaign"},
-        {"role": "assistant", "content": None, "tool_calls": [
-            {"id": "call_1", "name": "check_inventory", "arguments": {"zone": "Zone X", "weeks": 4}}
-        ]},
-        {"role": "tool", "tool_call_id": "call_1", "name": "check_inventory", "content": '{"slots": []}'},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call_1",
+                    "name": "check_inventory",
+                    "arguments": {"zone": "Zone X", "weeks": 4},
+                }
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "name": "check_inventory",
+            "content": '{"slots": []}',
+        },
     ]
     response = provider.chat(messages=messages, tools=[], system="be helpful")
 
@@ -100,7 +129,9 @@ def test_translates_multiturn_conversation_with_tool_result(monkeypatch):
     assert sent_messages[2]["tool_calls"][0]["id"] == "call_1"
     assert sent_messages[2]["tool_calls"][0]["type"] == "function"
     assert sent_messages[2]["tool_calls"][0]["function"]["name"] == "check_inventory"
-    assert sent_messages[2]["tool_calls"][0]["function"]["arguments"] == json.dumps({"zone": "Zone X", "weeks": 4})
+    assert sent_messages[2]["tool_calls"][0]["function"]["arguments"] == json.dumps(
+        {"zone": "Zone X", "weeks": 4}
+    )
 
     # Fourth message: tool result (OpenAI tool role format)
     assert sent_messages[3]["role"] == "tool"

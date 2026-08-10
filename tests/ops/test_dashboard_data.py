@@ -16,8 +16,13 @@ def test_load_runs_returns_logged_run(tmp_path):
     tracking_uri = "file:///" + str(tmp_path / "mlruns").replace("\\", "/")
     tracker = MlflowRunTracker(tracking_uri)
     tracker.log_run(
-        session_id="s1", llm_provider="mock", model_name="mock", tool_call_count=4,
-        latency_seconds=1.0, estimated_tokens=100, grounding_score=1.0,
+        session_id="s1",
+        llm_provider="mock",
+        model_name="mock",
+        tool_call_count=4,
+        latency_seconds=1.0,
+        estimated_tokens=100,
+        grounding_score=1.0,
     )
     result = load_runs(tracking_uri)
     assert len(result) == 1

@@ -99,7 +99,7 @@ tracking, Streamlit dashboard), `api/` (FastAPI), `frontend/` (React).
 
 ## Databricks readiness (PySpark pipeline)
 
-`data_pipeline/aggregate_audience.py`'s `run_aggregation(spark, input_path,
+`data_pipeline/aggregate_audience.py`'s `run_aggregation(spark, raw_events_path,
 output_path)` takes an already-built `SparkSession` and plain paths — it
 makes no local-filesystem-only assumption. On Databricks, the caller passes
 the cluster's shared session and DBFS/Unity Catalog paths instead of local

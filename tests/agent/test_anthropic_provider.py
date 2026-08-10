@@ -14,7 +14,9 @@ def test_translates_text_only_response(monkeypatch):
     monkeypatch.setattr(anthropic_provider.anthropic, "Anthropic", lambda api_key: fake_client)
 
     provider = AnthropicProvider(api_key="test-key", model="claude-sonnet-5")
-    response = provider.chat(messages=[{"role": "user", "content": "hi"}], tools=[], system="be helpful")
+    response = provider.chat(
+        messages=[{"role": "user", "content": "hi"}], tools=[], system="be helpful"
+    )
 
     assert response.text == "Here is your proposal."
     assert response.tool_calls == []
@@ -27,8 +29,12 @@ def test_translates_tool_use_response(monkeypatch):
     fake_client = MagicMock()
     fake_client.messages.create.return_value = SimpleNamespace(
         content=[
-            SimpleNamespace(type="tool_use", id="call_1", name="check_inventory",
-                             input={"zone": "Zone X", "weeks": 4})
+            SimpleNamespace(
+                type="tool_use",
+                id="call_1",
+                name="check_inventory",
+                input={"zone": "Zone X", "weeks": 4},
+            )
         ],
         stop_reason="tool_use",
     )
@@ -53,10 +59,23 @@ def test_translates_multiturn_conversation_with_tool_result(monkeypatch):
     provider = AnthropicProvider(api_key="test-key", model="claude-sonnet-5")
     messages = [
         {"role": "user", "content": "plan a campaign"},
-        {"role": "assistant", "content": None, "tool_calls": [
-            {"id": "call_1", "name": "check_inventory", "arguments": {"zone": "Zone X", "weeks": 4}}
-        ]},
-        {"role": "tool", "tool_call_id": "call_1", "name": "check_inventory", "content": '{"slots": []}'},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "call_1",
+                    "name": "check_inventory",
+                    "arguments": {"zone": "Zone X", "weeks": 4},
+                }
+            ],
+        },
+        {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "name": "check_inventory",
+            "content": '{"slots": []}',
+        },
     ]
     response = provider.chat(messages=messages, tools=[])
 

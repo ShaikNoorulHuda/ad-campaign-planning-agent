@@ -11,25 +11,44 @@ BRIEF = "Plan a 4-week campaign in Zone X, budget £50k, audience commuters."
 class FakeInventory:
     def check_availability(self, zone, weeks, channels=None):
         return [
-            {"channel": "Roadside", "zone": zone, "screen_id": "RO-ZX-00",
-             "weekly_rate_gbp": 1000.0, "available_weeks": [1, 2, 3, 4]},
-            {"channel": "Rail", "zone": zone, "screen_id": "RA-ZX-00",
-             "weekly_rate_gbp": 1500.0, "available_weeks": [1, 2, 3, 4]},
+            {
+                "channel": "Roadside",
+                "zone": zone,
+                "screen_id": "RO-ZX-00",
+                "weekly_rate_gbp": 1000.0,
+                "available_weeks": [1, 2, 3, 4],
+            },
+            {
+                "channel": "Rail",
+                "zone": zone,
+                "screen_id": "RA-ZX-00",
+                "weekly_rate_gbp": 1500.0,
+                "available_weeks": [1, 2, 3, 4],
+            },
         ]
 
 
 class FakeAudience:
     def get_dwell_and_impressions(self, zone, audience_segment):
-        return {"zone": zone, "audience_segment": audience_segment,
-                "by_channel": [{"channel": "Roadside", "avg_dwell_seconds": 8.0, "total_impressions": 5000}]}
+        return {
+            "zone": zone,
+            "audience_segment": audience_segment,
+            "by_channel": [
+                {"channel": "Roadside", "avg_dwell_seconds": 8.0, "total_impressions": 5000}
+            ],
+        }
 
 
 class FakePricing:
     def calculate(self, slots, weeks):
         total = sum(s["weekly_rate_gbp"] * weeks for s in slots)
         breakdown = [
-            {"screen_id": s["screen_id"], "channel": s["channel"], "weeks_booked": weeks,
-             "cost_gbp": s["weekly_rate_gbp"] * weeks}
+            {
+                "screen_id": s["screen_id"],
+                "channel": s["channel"],
+                "weeks_booked": weeks,
+                "cost_gbp": s["weekly_rate_gbp"] * weeks,
+            }
             for s in slots
         ]
         return {"total_gbp": total, "breakdown": breakdown}
@@ -37,14 +56,24 @@ class FakePricing:
 
 class FakeRetriever:
     def search(self, query, k=3):
-        return [{"doc_id": "sop-booking-lead-time", "title": "SOP", "source": "Internal SOP v3",
-                  "text": "All DOOH bookings require 10 business days lead time.", "score": 0.9}]
+        return [
+            {
+                "doc_id": "sop-booking-lead-time",
+                "title": "SOP",
+                "source": "Internal SOP v3",
+                "text": "All DOOH bookings require 10 business days lead time.",
+                "score": 0.9,
+            }
+        ]
 
 
 def test_happy_path_yields_tool_events_then_final(tmp_path):
     loop = AgentLoop(
         provider=MockProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=12,
@@ -64,7 +93,10 @@ def test_happy_path_yields_tool_events_then_final(tmp_path):
 def test_refusal_short_circuits_before_any_tool_call(tmp_path):
     loop = AgentLoop(
         provider=MockProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=12,
@@ -77,7 +109,9 @@ class InfiniteToolProvider(LLMProvider):
     def chat(self, messages, tools, system=None):
         return ProviderResponse(
             text=None,
-            tool_calls=[ToolCall(id="x", name="check_inventory", arguments={"zone": "Zone X", "weeks": 4})],
+            tool_calls=[
+                ToolCall(id="x", name="check_inventory", arguments={"zone": "Zone X", "weeks": 4})
+            ],
             stop_reason="tool_use",
         )
 
@@ -85,7 +119,10 @@ class InfiniteToolProvider(LLMProvider):
 def test_loop_guard_gives_up_honestly_instead_of_looping_forever(tmp_path):
     loop = AgentLoop(
         provider=InfiniteToolProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=2,
@@ -104,18 +141,24 @@ class UncitedThenRepairedProvider(LLMProvider):
         self._call_count += 1
         if self._call_count == 1:
             return ProviderResponse(
-                text="Alcohol creative is prohibited near schools.", tool_calls=[], stop_reason="end_turn"
+                text="Alcohol creative is prohibited near schools.",
+                tool_calls=[],
+                stop_reason="end_turn",
             )
         return ProviderResponse(
             text="Alcohol creative is prohibited near schools. [brand-compliance-alcohol]",
-            tool_calls=[], stop_reason="end_turn",
+            tool_calls=[],
+            stop_reason="end_turn",
         )
 
 
 def test_grounding_repair_pass_fixes_uncited_claim(tmp_path):
     loop = AgentLoop(
         provider=UncitedThenRepairedProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=12,
@@ -130,14 +173,19 @@ def test_grounding_repair_pass_fixes_uncited_claim(tmp_path):
 class StillUncitedProvider(LLMProvider):
     def chat(self, messages, tools, system=None):
         return ProviderResponse(
-            text="Alcohol creative is prohibited near schools.", tool_calls=[], stop_reason="end_turn"
+            text="Alcohol creative is prohibited near schools.",
+            tool_calls=[],
+            stop_reason="end_turn",
         )
 
 
 def test_grounding_repair_pass_falls_back_to_disclaimer(tmp_path):
     loop = AgentLoop(
         provider=StillUncitedProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=12,
@@ -158,7 +206,10 @@ def test_pii_redacted_before_reaching_provider(tmp_path):
     provider = RecordingProvider()
     loop = AgentLoop(
         provider=provider,
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=12,
@@ -170,9 +221,14 @@ def test_pii_redacted_before_reaching_provider(tmp_path):
 def test_session_budget_exceeded_short_circuits(tmp_path):
     loop = AgentLoop(
         provider=MockProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
-        budget_tracker=SessionBudgetTracker(max_requests_per_session=0, max_tool_calls_per_session=60),
+        budget_tracker=SessionBudgetTracker(
+            max_requests_per_session=0, max_tool_calls_per_session=60
+        ),
         max_tool_calls=12,
     )
     events = list(loop.run("session-7", BRIEF))
@@ -187,7 +243,10 @@ class FailingInventory:
 def test_connector_error_surfaces_as_tool_result_error_and_loop_continues(tmp_path):
     loop = AgentLoop(
         provider=MockProvider(),
-        inventory=FailingInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FailingInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=3,
@@ -209,9 +268,14 @@ def test_connector_error_surfaces_as_tool_result_error_and_loop_continues(tmp_pa
 def test_tool_call_level_session_budget_exceeded_mid_sequence(tmp_path):
     loop = AgentLoop(
         provider=MockProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
-        budget_tracker=SessionBudgetTracker(max_requests_per_session=20, max_tool_calls_per_session=2),
+        budget_tracker=SessionBudgetTracker(
+            max_requests_per_session=20, max_tool_calls_per_session=2
+        ),
         max_tool_calls=12,
     )
     events = list(loop.run("session-9", BRIEF))
@@ -235,7 +299,8 @@ class ParallelToolProvider(LLMProvider):
             tool_calls=[
                 ToolCall(id="a", name="check_inventory", arguments={"zone": "Zone X", "weeks": 4}),
                 ToolCall(
-                    id="b", name="get_audience_data",
+                    id="b",
+                    name="get_audience_data",
                     arguments={"zone": "Zone X", "audience_segment": "commuters"},
                 ),
                 ToolCall(id="c", name="calculate_pricing", arguments={"slots": [], "weeks": 4}),
@@ -247,7 +312,10 @@ class ParallelToolProvider(LLMProvider):
 def test_loop_guard_enforced_per_call_within_a_single_multi_tool_call_response(tmp_path):
     loop = AgentLoop(
         provider=ParallelToolProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=2,
@@ -273,7 +341,10 @@ def test_unknown_tool_name_degrades_to_error_instead_of_crashing(tmp_path):
 
     loop = AgentLoop(
         provider=HallucinatedToolProvider(),
-        inventory=FakeInventory(), audience=FakeAudience(), pricing=FakePricing(), retriever=FakeRetriever(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
         audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
         budget_tracker=SessionBudgetTracker(20, 60),
         max_tool_calls=1,

@@ -12,8 +12,14 @@ import re
 
 _CITATION_RE = re.compile(r"\[[a-z0-9-]+\]")
 _CLAIM_KEYWORDS = [
-    "must", "require", "prohibited", "compliant", "compliance", "guidance",
-    "mandatory", "rule",
+    "must",
+    "require",
+    "prohibited",
+    "compliant",
+    "compliance",
+    "guidance",
+    "mandatory",
+    "rule",
 ]
 
 # Split on sentence-end whitespace, but not right before a citation bracket
@@ -27,8 +33,7 @@ _CLAIM_KEYWORDS = [
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+(?!\[)|(?<=\])\s+(?=[A-Z])")
 
 DISCLAIMER_BANNER = (
-    "_Note: some statements below could not be automatically verified against "
-    "source documents._"
+    "_Note: some statements below could not be automatically verified against " "source documents._"
 )
 
 

@@ -20,13 +20,24 @@ def test_first_call_requests_inventory():
 def test_full_flow_reaches_final_with_citation_no_replan():
     provider = MockProvider()
     inventory_result = [
-        {"channel": "Roadside", "zone": "Zone X", "screen_id": "RO-ZX-00",
-         "weekly_rate_gbp": 1000.0, "available_weeks": [1, 2, 3, 4]},
-        {"channel": "Rail", "zone": "Zone X", "screen_id": "RA-ZX-00",
-         "weekly_rate_gbp": 1500.0, "available_weeks": [1, 2, 3, 4]},
+        {
+            "channel": "Roadside",
+            "zone": "Zone X",
+            "screen_id": "RO-ZX-00",
+            "weekly_rate_gbp": 1000.0,
+            "available_weeks": [1, 2, 3, 4],
+        },
+        {
+            "channel": "Rail",
+            "zone": "Zone X",
+            "screen_id": "RA-ZX-00",
+            "weekly_rate_gbp": 1500.0,
+            "available_weeks": [1, 2, 3, 4],
+        },
     ]
     audience_result = {
-        "zone": "Zone X", "audience_segment": "commuters",
+        "zone": "Zone X",
+        "audience_segment": "commuters",
         "by_channel": [
             {"channel": "Roadside", "avg_dwell_seconds": 8.0, "total_impressions": 5000},
             {"channel": "Rail", "avg_dwell_seconds": 25.0, "total_impressions": 9000},
@@ -40,8 +51,13 @@ def test_full_flow_reaches_final_with_citation_no_replan():
         ],
     }
     compliance_result = [
-        {"doc_id": "sop-booking-lead-time", "title": "SOP — Minimum Booking Lead Times",
-         "source": "Internal SOP v3", "text": "All DOOH bookings require...", "score": 0.8},
+        {
+            "doc_id": "sop-booking-lead-time",
+            "title": "SOP — Minimum Booking Lead Times",
+            "source": "Internal SOP v3",
+            "text": "All DOOH bookings require...",
+            "score": 0.8,
+        },
     ]
 
     messages = [{"role": "user", "content": BRIEF}]
@@ -71,10 +87,20 @@ def test_over_budget_triggers_replan_then_continues():
     """Verify replan drops most expensive channel (by actual cost), continues to compliance, and proposal reflects success."""
     provider = MockProvider()
     inventory_result = [
-        {"channel": "Roadside", "zone": "Zone X", "screen_id": "RO-ZX-00",
-         "weekly_rate_gbp": 1000.0, "available_weeks": [1, 2, 3, 4]},
-        {"channel": "Airport", "zone": "Zone X", "screen_id": "AI-ZX-00",
-         "weekly_rate_gbp": 9000.0, "available_weeks": [1, 2, 3, 4]},
+        {
+            "channel": "Roadside",
+            "zone": "Zone X",
+            "screen_id": "RO-ZX-00",
+            "weekly_rate_gbp": 1000.0,
+            "available_weeks": [1, 2, 3, 4],
+        },
+        {
+            "channel": "Airport",
+            "zone": "Zone X",
+            "screen_id": "AI-ZX-00",
+            "weekly_rate_gbp": 9000.0,
+            "available_weeks": [1, 2, 3, 4],
+        },
     ]
     over_budget_pricing = {
         "total_gbp": 40000.0,
@@ -85,7 +111,12 @@ def test_over_budget_triggers_replan_then_continues():
     }
     audience_result = {"zone": "Zone X", "audience_segment": "commuters", "by_channel": []}
 
-    messages = [{"role": "user", "content": "Plan a 4-week campaign in Zone X, budget £5k, audience commuters."}]
+    messages = [
+        {
+            "role": "user",
+            "content": "Plan a 4-week campaign in Zone X, budget £5k, audience commuters.",
+        }
+    ]
     messages.append(_tool_message("check_inventory", inventory_result))
     messages.append(_tool_message("get_audience_data", audience_result))
 
@@ -114,7 +145,13 @@ def test_over_budget_triggers_replan_then_continues():
 
     # Add compliance result and verify final proposal
     compliance_result = [
-        {"doc_id": "replan-test", "title": "Test Doc", "source": "Test", "text": "Test content...", "score": 0.9},
+        {
+            "doc_id": "replan-test",
+            "title": "Test Doc",
+            "source": "Test",
+            "text": "Test content...",
+            "score": 0.9,
+        },
     ]
     messages.append(_tool_message("search_compliance", compliance_result))
 
@@ -130,10 +167,20 @@ def test_replan_still_over_budget_does_not_retry():
     """Verify that if replan result is still over budget, we stop and don't request a third pricing."""
     provider = MockProvider()
     inventory_result = [
-        {"channel": "Roadside", "zone": "Zone X", "screen_id": "RO-ZX-00",
-         "weekly_rate_gbp": 1000.0, "available_weeks": [1, 2, 3, 4]},
-        {"channel": "Airport", "zone": "Zone X", "screen_id": "AI-ZX-00",
-         "weekly_rate_gbp": 9000.0, "available_weeks": [1, 2, 3, 4]},
+        {
+            "channel": "Roadside",
+            "zone": "Zone X",
+            "screen_id": "RO-ZX-00",
+            "weekly_rate_gbp": 1000.0,
+            "available_weeks": [1, 2, 3, 4],
+        },
+        {
+            "channel": "Airport",
+            "zone": "Zone X",
+            "screen_id": "AI-ZX-00",
+            "weekly_rate_gbp": 9000.0,
+            "available_weeks": [1, 2, 3, 4],
+        },
     ]
     over_budget_pricing = {
         "total_gbp": 40000.0,
@@ -144,7 +191,12 @@ def test_replan_still_over_budget_does_not_retry():
     }
     audience_result = {"zone": "Zone X", "audience_segment": "commuters", "by_channel": []}
 
-    messages = [{"role": "user", "content": "Plan a 4-week campaign in Zone X, budget £5k, audience commuters."}]
+    messages = [
+        {
+            "role": "user",
+            "content": "Plan a 4-week campaign in Zone X, budget £5k, audience commuters.",
+        }
+    ]
     messages.append(_tool_message("check_inventory", inventory_result))
     messages.append(_tool_message("get_audience_data", audience_result))
     messages.append(_tool_message("calculate_pricing", over_budget_pricing))

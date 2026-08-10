@@ -8,8 +8,15 @@ this) rather than over-built here.
 import re
 
 _OUT_OF_SCOPE_KEYWORDS = [
-    "legal advice", "sue", "lawsuit", "financial advice", "invest my",
-    "tax advice", "stock recommendation", "medical advice", "diagnose",
+    "legal advice",
+    "sue",
+    "lawsuit",
+    "financial advice",
+    "invest my",
+    "tax advice",
+    "stock recommendation",
+    "medical advice",
+    "diagnose",
 ]
 
 _PATTERN = re.compile(

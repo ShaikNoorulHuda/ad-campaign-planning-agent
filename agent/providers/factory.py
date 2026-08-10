@@ -19,11 +19,13 @@ def build_provider(settings: Settings) -> LLMProvider:
 
     if settings.llm_provider == "azure_openai":
         missing = [
-            name for name, value in [
+            name
+            for name, value in [
                 ("AZURE_OPENAI_API_KEY", settings.azure_openai_api_key),
                 ("AZURE_OPENAI_ENDPOINT", settings.azure_openai_endpoint),
                 ("AZURE_OPENAI_DEPLOYMENT", settings.azure_openai_deployment),
-            ] if not value
+            ]
+            if not value
         ]
         if missing:
             raise ValueError(f"llm_provider=azure_openai requires: {', '.join(missing)}")

@@ -13,14 +13,19 @@ def test_defaults_to_mock():
 
 
 def test_builds_anthropic_when_configured():
-    settings = Settings(llm_provider="anthropic", anthropic_api_key="test-key", anthropic_model="claude-sonnet-5")
+    settings = Settings(
+        llm_provider="anthropic", anthropic_api_key="test-key", anthropic_model="claude-sonnet-5"
+    )
     assert isinstance(build_provider(settings), AnthropicProvider)
 
 
 def test_builds_azure_openai_when_configured():
     settings = Settings(
-        llm_provider="azure_openai", azure_openai_api_key="k", azure_openai_endpoint="https://x.openai.azure.com",
-        azure_openai_deployment="gpt-4o", azure_openai_api_version="2024-06-01",
+        llm_provider="azure_openai",
+        azure_openai_api_key="k",
+        azure_openai_endpoint="https://x.openai.azure.com",
+        azure_openai_deployment="gpt-4o",
+        azure_openai_api_version="2024-06-01",
     )
     assert isinstance(build_provider(settings), AzureOpenAIProvider)
 

@@ -16,7 +16,9 @@ class FakeAgentLoop:
 
 class FakeAuditLogger:
     def read_session(self, session_id):
-        return [{"session_id": session_id, "event_type": "tool_call", "payload": {}, "timestamp": "t"}]
+        return [
+            {"session_id": session_id, "event_type": "tool_call", "payload": {}, "timestamp": "t"}
+        ]
 
 
 class FakeCRM:
@@ -36,8 +38,12 @@ def make_client(events):
     loop = FakeAgentLoop(events)
     tracker = FakeMlflowTracker()
     app = create_app(
-        agent_loop=loop, audit_logger=FakeAuditLogger(), crm_connector=FakeCRM(),
-        mlflow_tracker=tracker, llm_provider_name="mock", model_name="mock",
+        agent_loop=loop,
+        audit_logger=FakeAuditLogger(),
+        crm_connector=FakeCRM(),
+        mlflow_tracker=tracker,
+        llm_provider_name="mock",
+        model_name="mock",
     )
     return TestClient(app), loop, tracker
 

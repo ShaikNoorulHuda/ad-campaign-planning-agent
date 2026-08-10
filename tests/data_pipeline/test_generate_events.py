@@ -5,7 +5,12 @@ def test_generates_requested_row_count():
     df = generate_synthetic_events(n_events=500, seed=1)
     assert len(df) == 500
     assert set(df.columns) == {
-        "zone", "channel", "audience_segment", "dwell_seconds", "impression_count", "event_date",
+        "zone",
+        "channel",
+        "audience_segment",
+        "dwell_seconds",
+        "impression_count",
+        "event_date",
     }
 
 
