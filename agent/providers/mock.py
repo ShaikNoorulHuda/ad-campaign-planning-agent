@@ -148,5 +148,9 @@ class MockProvider(LLMProvider):
             )
         lines += ["", "**Compliance & guidance:**"]
         for doc in compliance:
-            lines.append(f"- [{doc['doc_id']}] {doc['title']}: {doc['text'][:140]}...")
+            # Citation trails the claim text (not "[doc-id] Title: ...") so
+            # guardrails.grounding's sentence splitter — which intentionally
+            # treats "] <Capital>" as a sentence boundary — doesn't strand a
+            # citation on its own "sentence" away from the claim it supports.
+            lines.append(f"- {doc['title']}: {doc['text'][:140]}... [{doc['doc_id']}]")
         return "\n".join(lines)
