@@ -2,6 +2,8 @@
 imports the `anthropic` SDK — swapping providers never touches agent/loop.py.
 """
 
+import json
+
 import anthropic
 
 from agent.providers.base import LLMProvider, ProviderResponse, ToolCall
@@ -17,7 +19,7 @@ class AnthropicProvider(LLMProvider):
     ) -> ProviderResponse:
         response = self._client.messages.create(
             model=self._model,
-            max_tokens=2048,
+            max_tokens=8192,
             system=system or "",
             messages=self._to_anthropic_messages(messages),
             tools=[
@@ -41,9 +43,12 @@ class AnthropicProvider(LLMProvider):
 
     def _to_anthropic_messages(self, messages: list[dict]) -> list[dict]:
         out = []
-        for m in messages:
+        i = 0
+        while i < len(messages):
+            m = messages[i]
             if m["role"] == "user":
                 out.append({"role": "user", "content": m["content"]})
+                i += 1
             elif m["role"] == "assistant":
                 if m.get("tool_calls"):
                     out.append(
@@ -62,17 +67,39 @@ class AnthropicProvider(LLMProvider):
                     )
                 else:
                     out.append({"role": "assistant", "content": m["content"]})
+                i += 1
             elif m["role"] == "tool":
-                out.append(
-                    {
-                        "role": "user",
-                        "content": [
-                            {
-                                "type": "tool_result",
-                                "tool_use_id": m["tool_call_id"],
-                                "content": m["content"],
-                            }
-                        ],
+                # Anthropic's API expects every tool_result block for one
+                # parallel tool-use turn combined into a SINGLE user message
+                # -- coalesce a consecutive run of tool-role input messages
+                # into one output message instead of emitting one user
+                # message per tool result (agent/loop.py explicitly
+                # supports parallel tool use; splitting them here would
+                # train against that).
+                tool_result_blocks = []
+                while i < len(messages) and messages[i]["role"] == "tool":
+                    tm = messages[i]
+                    block = {
+                        "type": "tool_result",
+                        "tool_use_id": tm["tool_call_id"],
+                        "content": tm["content"],
                     }
-                )
+                    if self._is_error_content(tm["content"]):
+                        block["is_error"] = True
+                    tool_result_blocks.append(block)
+                    i += 1
+                out.append({"role": "user", "content": tool_result_blocks})
+            else:
+                i += 1
         return out
+
+    @staticmethod
+    def _is_error_content(content: str) -> bool:
+        """True if a tool_result's content string is a JSON object carrying
+        an "error" key — the shape agent/loop.py's dispatch failure path
+        produces (`{"error": str(exc)}`)."""
+        try:
+            parsed = json.loads(content)
+        except (TypeError, ValueError):
+            return False
+        return isinstance(parsed, dict) and "error" in parsed
