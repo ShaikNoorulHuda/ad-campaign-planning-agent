@@ -1,0 +1,90 @@
+from fastapi.testclient import TestClient
+
+from agent.loop import AgentEvent
+from api.main import create_app
+
+
+class FakeAgentLoop:
+    def __init__(self, events):
+        self._events = events
+        self.calls = []
+
+    def run(self, session_id, message):
+        self.calls.append((session_id, message))
+        yield from self._events
+
+
+class FakeAuditLogger:
+    def read_session(self, session_id):
+        return [{"session_id": session_id, "event_type": "tool_call", "payload": {}, "timestamp": "t"}]
+
+
+class FakeCRM:
+    def get_client_history(self, client_name):
+        return {"client_name": client_name, "past_campaigns": [], "is_returning_client": False}
+
+
+class FakeMlflowTracker:
+    def __init__(self):
+        self.logged = []
+
+    def log_run(self, **kwargs):
+        self.logged.append(kwargs)
+
+
+def make_client(events):
+    loop = FakeAgentLoop(events)
+    tracker = FakeMlflowTracker()
+    app = create_app(
+        agent_loop=loop, audit_logger=FakeAuditLogger(), crm_connector=FakeCRM(),
+        mlflow_tracker=tracker, llm_provider_name="mock", model_name="mock",
+    )
+    return TestClient(app), loop, tracker
+
+
+def test_health():
+    client, _, _ = make_client(events=[])
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_chat_streams_events_and_logs_mlflow_run():
+    events = [
+        AgentEvent("tool_call", {"id": "1", "name": "check_inventory", "arguments": {}}),
+        AgentEvent("tool_result", {"id": "1", "name": "check_inventory", "result": {}}),
+        AgentEvent("final", {"text": "Proposal text.", "grounding_score": 1.0}),
+    ]
+    client, loop, tracker = make_client(events)
+
+    response = client.post("/chat", json={"session_id": "s1", "message": "plan a campaign"})
+    assert response.status_code == 200
+    body = response.text
+    assert "event: tool_call" in body
+    assert "event: final" in body
+    assert "Proposal text." in body
+    assert loop.calls == [("s1", "plan a campaign")]
+    assert len(tracker.logged) == 1
+    assert tracker.logged[0]["grounding_score"] == 1.0
+
+
+def test_chat_generates_session_id_when_absent():
+    events = [AgentEvent("final", {"text": "ok", "grounding_score": 1.0})]
+    client, loop, _ = make_client(events)
+    client.post("/chat", json={"message": "hi"})
+    generated_session_id = loop.calls[0][0]
+    assert generated_session_id  # non-empty, generated
+
+
+def test_trace_returns_audit_log():
+    client, _, _ = make_client(events=[])
+    response = client.get("/trace/s1")
+    assert response.status_code == 200
+    assert response.json()[0]["session_id"] == "s1"
+
+
+def test_crm_endpoint():
+    client, _, _ = make_client(events=[])
+    response = client.get("/crm/Northwind Retail")
+    assert response.status_code == 200
+    assert response.json()["client_name"] == "Northwind Retail"
