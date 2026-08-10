@@ -330,6 +330,40 @@ def test_loop_guard_enforced_per_call_within_a_single_multi_tool_call_response(t
     assert "unable" in events[-1].data["text"].lower()
 
 
+def test_malformed_tool_arguments_degrade_to_error_instead_of_crashing(tmp_path):
+    # A real LLM could plausibly omit a required argument or pass a wrong
+    # type. The dispatch table calls connectors as `fn(**args)`, so a
+    # missing required kwarg raises a bare TypeError (not a ConnectorError)
+    # deep in the dispatch chain -- this must degrade to a clean tool_result
+    # error instead of escaping and crashing the generator mid-stream.
+    class MalformedArgsProvider(LLMProvider):
+        def chat(self, messages, tools, system=None):
+            return ProviderResponse(
+                text=None,
+                tool_calls=[
+                    ToolCall(id="m", name="check_inventory", arguments={"weeks": 4})
+                ],  # missing required "zone"
+                stop_reason="tool_use",
+            )
+
+    loop = AgentLoop(
+        provider=MalformedArgsProvider(),
+        inventory=FakeInventory(),
+        audience=FakeAudience(),
+        pricing=FakePricing(),
+        retriever=FakeRetriever(),
+        audit_logger=AuditLogger(audit_log_dir=str(tmp_path)),
+        budget_tracker=SessionBudgetTracker(20, 60),
+        max_tool_calls=1,
+    )
+    events = list(loop.run("session-12", BRIEF))
+    tool_results = [e for e in events if e.type == "tool_result"]
+    assert tool_results
+    assert "error" in tool_results[0].data["result"]
+    assert events[-1].type == "final"
+    assert "unable" in events[-1].data["text"].lower()
+
+
 def test_unknown_tool_name_degrades_to_error_instead_of_crashing(tmp_path):
     class HallucinatedToolProvider(LLMProvider):
         def chat(self, messages, tools, system=None):

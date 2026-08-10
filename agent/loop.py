@@ -132,7 +132,14 @@ class AgentLoop:
                             raise ConnectorError(f"unknown tool: {tool_call.name!r}")
                         raw_result = self._dispatch[tool_call.name](tool_call.arguments)
                         result_payload = self._to_jsonable(raw_result)
-                    except ConnectorError as exc:
+                    except (ConnectorError, TypeError, ValueError, KeyError) as exc:
+                        # Broad on purpose: a real LLM can plausibly pass
+                        # malformed tool arguments that trigger KeyError/
+                        # TypeError/ValueError deep in the dispatch chain
+                        # (not just the ConnectorError connectors raise
+                        # deliberately). Any of these must degrade to a
+                        # clean tool_result error instead of crashing the
+                        # generator mid-SSE-stream.
                         result_payload = {"error": str(exc)}
 
                     self._audit.log_event(
@@ -155,7 +162,11 @@ class AgentLoop:
                     )
                 continue
 
-            final_text = response.text or ""
+            # Redact before any grounding check runs, not after: the score
+            # reported to the client/audit-log/MLflow must be computed
+            # against the same bytes that decided whether to repair, not a
+            # different (unredacted) version of the text.
+            final_text = redact_pii(response.text or "")
             uncited = find_uncited_claims(final_text)
             if uncited:
                 self._audit.log_event(session_id, "grounding_repair", {"uncited_claims": uncited})
@@ -164,11 +175,10 @@ class AgentLoop:
                 repaired = self._provider.chat(
                     messages=messages, tools=TOOL_SCHEMAS, system=SYSTEM_PROMPT
                 )
-                final_text = repaired.text or final_text
+                final_text = redact_pii(repaired.text or final_text)
                 if find_uncited_claims(final_text):
                     final_text = f"{DISCLAIMER_BANNER}\n\n{final_text}"
 
-            final_text = redact_pii(final_text)
             score = grounding_score(final_text)
             self._audit.log_event(
                 session_id, "final_response", {"text": final_text, "grounding_score": score}

@@ -1,5 +1,6 @@
 import pytest
 
+from connectors.errors import ConnectorError
 from connectors.inventory import SyntheticInventoryConnector
 
 
@@ -29,7 +30,7 @@ def test_deterministic_given_same_seed():
 
 def test_raises_on_unknown_channel():
     conn = SyntheticInventoryConnector(seed=42)
-    with pytest.raises(ValueError, match="unknown channel"):
+    with pytest.raises(ConnectorError, match="unknown channel"):
         conn.check_availability(zone="Zone X", weeks=4, channels=["InvalidChannel"])
-    with pytest.raises(ValueError, match="unknown channel"):
+    with pytest.raises(ConnectorError, match="unknown channel"):
         conn.check_availability(zone="Zone X", weeks=4, channels=["Rail", "FakeChannel"])

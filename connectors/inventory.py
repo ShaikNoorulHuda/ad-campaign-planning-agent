@@ -8,6 +8,8 @@ import random
 from dataclasses import dataclass
 from typing import Protocol
 
+from connectors.errors import ConnectorError
+
 CHANNELS = ["Roadside", "Rail", "Mall", "Airport"]
 
 _BASE_WEEKLY_RATE_GBP = {
@@ -57,7 +59,7 @@ class SyntheticInventoryConnector:
         # Validate all requested channels are known
         unknown = sorted(set(target_channels) - set(CHANNELS))
         if unknown:
-            raise ValueError(f"unknown channel(s): {unknown}")
+            raise ConnectorError(f"unknown channel(s): {unknown}")
         rng = random.Random(f"{self._seed}:{zone}")
         slots: list[Slot] = []
         for channel in target_channels:
