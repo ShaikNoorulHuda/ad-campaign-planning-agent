@@ -14,10 +14,8 @@ import chromadb  # noqa: F401
 
 import os
 
-from pyspark.sql import SparkSession
-
 from config.settings import get_settings
-from data_pipeline.aggregate_audience import run_aggregation
+from data_pipeline.aggregate_audience import local_spark_session, run_aggregation
 from data_pipeline.generate_events import generate_synthetic_events
 from knowledge.ingest import ingest_all
 
@@ -34,9 +32,7 @@ def main() -> None:
     print(f"  wrote {len(events)} rows to {raw_path}")
 
     print("Running PySpark aggregation job...")
-    spark = (
-        SparkSession.builder.master("local[*]").appName("campaign-copilot-prepare").getOrCreate()
-    )
+    spark = local_spark_session("campaign-copilot-prepare")
     run_aggregation(spark, raw_path, settings.audience_parquet_path)
     spark.stop()
     print(f"  wrote {settings.audience_parquet_path}")

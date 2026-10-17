@@ -2,7 +2,6 @@ import json
 
 import pandas as pd
 from fastapi.testclient import TestClient
-from pyspark.sql import SparkSession
 
 from agent.loop import AgentLoop
 from agent.providers.mock import MockProvider
@@ -11,7 +10,7 @@ from connectors.audience import SyntheticAudienceConnector
 from connectors.crm import SyntheticCRMConnector
 from connectors.inventory import SyntheticInventoryConnector
 from connectors.pricing import PricingConnector
-from data_pipeline.aggregate_audience import run_aggregation
+from data_pipeline.aggregate_audience import local_spark_session, run_aggregation
 from guardrails.audit import AuditLogger
 from guardrails.grounding import DISCLAIMER_BANNER
 from guardrails.session_budget import SessionBudgetTracker
@@ -36,7 +35,7 @@ def _build_audience_parquet(tmp_path) -> str:
     raw_path = str(tmp_path / "events.parquet")
     raw.to_parquet(raw_path, index=False)
     audience_path = str(tmp_path / "audience.parquet")
-    spark = SparkSession.builder.master("local[1]").appName("e2e-test").getOrCreate()
+    spark = local_spark_session("e2e-test", master="local[1]")
     run_aggregation(spark, raw_path, audience_path)
     spark.stop()
     return audience_path

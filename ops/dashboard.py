@@ -32,10 +32,18 @@ else:
     col3.metric("Est. total cost (USD)", round(total_cost, 4))
 
     st.subheader("Latency over time")
-    st.line_chart(runs.set_index("start_time")["metrics.latency_seconds"])
+    # Altair/Vega-Lite treats a literal "." in a field name as nested-property
+    # access, not a plain column name — mlflow.search_runs() returns columns
+    # like "metrics.latency_seconds" verbatim, so passing that name straight
+    # into st.line_chart renders empty axes with no data (Vega-Lite looks for
+    # a "latency_seconds" field nested inside a "metrics" object and finds
+    # nothing). Rename to a dot-free column first.
+    latency = runs.set_index("start_time")["metrics.latency_seconds"].rename("latency_seconds")
+    st.line_chart(latency)
 
     st.subheader("Grounding score over time")
-    st.line_chart(runs.set_index("start_time")["metrics.grounding_score"])
+    grounding = runs.set_index("start_time")["metrics.grounding_score"].rename("grounding_score")
+    st.line_chart(grounding)
 
     st.subheader("Recent sessions")
     audit_logger = AuditLogger(settings.audit_log_dir)

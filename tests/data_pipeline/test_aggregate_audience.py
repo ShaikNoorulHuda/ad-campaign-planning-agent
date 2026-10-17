@@ -1,17 +1,13 @@
 import pandas as pd
 import pytest
-from pyspark.sql import SparkSession
 
-from data_pipeline.aggregate_audience import run_aggregation
+from data_pipeline.aggregate_audience import local_spark_session, run_aggregation
 
 
 @pytest.fixture(scope="module")
 def spark():
-    session = (
-        SparkSession.builder.master("local[1]")
-        .appName("campaign-copilot-tests")
-        .config("spark.ui.enabled", "false")
-        .getOrCreate()
+    session = local_spark_session(
+        "campaign-copilot-tests", master="local[1]", extra_conf={"spark.ui.enabled": "false"}
     )
     yield session
     session.stop()
