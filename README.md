@@ -75,9 +75,9 @@ If you're running on Windows, PySpark's local mode has some additional prerequis
 
 - **Hadoop native Windows support**: PySpark bundles Hadoop JARs but not the native Windows binaries (`winutils.exe` and `hadoop.dll`). These need to be sourced separately — a community-maintained source is the [`cdarlint/winutils`](https://github.com/cdarlint/winutils) GitHub repository with prebuilt binaries per Hadoop version. Check the version bundled with your PySpark installation by looking at a `hadoop-client-api-*.jar` filename in your `.venv\Lib\site-packages\pyspark\jars\` folder (e.g., `3.3.6`). Download the matching version's `bin/` folder from the cdarlint repo, and set `HADOOP_HOME` to the parent directory containing that `bin/` folder. Then add `%HADOOP_HOME%\bin` to your `PATH`.
 
-- **Spark URL hostname validation**: If Spark fails immediately with "Invalid Spark URL" mentioning your machine's hostname, the hostname likely contains characters invalid in a URL (e.g., an underscore). Fix this by setting `SPARK_LOCAL_IP=127.0.0.1` in your terminal session before running `scripts/prepare_data.py` or `pytest`.
+- **Spark URL hostname validation**: Spark builds its driver URL from the machine hostname, and fails with "Invalid Spark URL" when that hostname has characters invalid in a URL (e.g., an underscore). `data_pipeline.aggregate_audience.local_spark_session()` pins the driver to `127.0.0.1`, so the project's own scripts and tests no longer need `SPARK_LOCAL_IP`; set `SPARK_LOCAL_IP=127.0.0.1` only for ad-hoc PySpark code that builds its own session.
 
-- **Environment variables scope**: All three environment variables (`JAVA_HOME`, `HADOOP_HOME`+`PATH`, `SPARK_LOCAL_IP`) must be set in whatever terminal session runs `scripts/prepare_data.py`, `pytest`, or any other PySpark-touching code — they don't need to be global/permanent, but must be present in that session's environment.
+- **Environment variables scope**: `JAVA_HOME` and `HADOOP_HOME`+`PATH` must be set in whatever terminal session runs `scripts/prepare_data.py`, `pytest`, or any other PySpark-touching code — they don't need to be global/permanent, but must be present in that session's environment.
 
 ## Using a real LLM instead of the mock
 
