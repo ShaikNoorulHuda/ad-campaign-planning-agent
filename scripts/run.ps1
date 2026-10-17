@@ -24,6 +24,29 @@ if (-not (Test-Path "data/audience/aggregated.parquet") -or -not (Test-Path "dat
     }
 }
 
+# Ollama runs as its own local service (not a venv package) -- start it if
+# nothing is already listening on its port, so the ollama provider works
+# without a manual `ollama serve` step first.
+$ollamaRunning = $false
+try {
+    $conn = New-Object System.Net.Sockets.TcpClient
+    $conn.Connect("127.0.0.1", 11434)
+    $ollamaRunning = $conn.Connected
+    $conn.Close()
+} catch { $ollamaRunning = $false }
+
+if (-not $ollamaRunning) {
+    $ollamaExe = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
+    if (Test-Path $ollamaExe) {
+        Start-Process powershell -ArgumentList "-NoExit", "-Command", "& '$ollamaExe' serve"
+        Write-Host "Starting Ollama server..."
+    } else {
+        Write-Host "WARNING: Ollama not found at $ollamaExe -- skipping (only needed for LLM_PROVIDER=ollama)"
+    }
+} else {
+    Write-Host "Ollama server already running."
+}
+
 # Each spawned window activates the venv itself, so uvicorn/streamlit/mlflow
 # resolve to the venv's installed packages, not bare system commands.
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$root'; . '$venvActivate'; uvicorn api.main:app --reload --port 8000"
@@ -37,6 +60,7 @@ Write-Host "  API:        http://localhost:8000"
 Write-Host "  Frontend:   http://localhost:5173"
 Write-Host "  Ops:        http://localhost:8501"
 Write-Host "  MLflow UI:  http://localhost:5000"
+Write-Host "  Ollama:     http://localhost:11434"
 Write-Host ""
 Write-Host "Each process opened in its own window. Close them to stop the stack."
 try { Read-Host "Press Enter to close this window" } catch {}
