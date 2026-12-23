@@ -36,6 +36,18 @@ flowchart TB
 
 No Docker. Everything runs as native local processes.
 
+## Tools and technology
+
+| Area | Technology |
+|---|---|
+| Agent | Custom tool-calling loop behind an `LLMProvider` interface: Anthropic, Azure OpenAI, or a deterministic mock that needs no keys |
+| Retrieval | ChromaDB vector store over campaign policy and rate-card documents, with cited answers |
+| Data | PySpark batch job aggregating synthetic audience events to Parquet (pandas, PyArrow); Databricks-ready entry point |
+| Guardrails | Input and output validation, PII redaction, per-session budget, grounding score, JSONL audit log |
+| Observability | MLflow run tracking, Streamlit ops dashboard for latency, cost and grounding |
+| API and UI | FastAPI with server-sent events, React + Vite chat UI with a live agent trace panel |
+| Testing | pytest (105 tests), pytest-asyncio, Vitest, ruff, black, GitHub Actions workflow |
+
 ## Try it in 5 minutes
 
 Prerequisites: Python 3.11, Node.js 20, a JDK (required by PySpark's local
