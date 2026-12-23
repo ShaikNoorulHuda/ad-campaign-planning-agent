@@ -3,6 +3,7 @@ uvicorn[standard]==0.30.6
 pydantic==2.9.2
 pydantic-settings==2.5.2
 chromadb==0.5.5
+tokenizers==0.23.1  # chromadb 0.5.5 calls Tokenizer.enable_truncation, removed in tokenizers 1.0
 anthropic==0.34.2
 openai==1.47.0
 pyspark==3.5.2
